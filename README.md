@@ -1,8 +1,39 @@
 # adapter-robot-nexform-litearm
 
+[English](README.md) | [简体中文](README_zh.md)
+
 Patch `2.0.1` packages the current main-branch bridge, codec, driver and node fixes after `2.0.0`. This remains a Forge 2.x / Dora 1.x release. Forge 2.x is a **BREAKING CHANGE** from 1.x; align Forge libraries, nodes and Dora before connecting nodes.
 
-[English](README.md) | [简体中文](README_zh.md)
+## Node interfaces and wiring
+
+Drive LiteArm hardware and expose a separate TCP bridge for an external control client. The bridge translates commands, while the driver reports joint and control state.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `robot-litearm` | `tick`, `action`, `master_state`, `control` | `state`, `control_status`, `robot_status` | bridge / robot / controller | bridge / policy |
+| `robot-litearm-bridge` | `state`, `control_status`, `robot_status` | `action`, `control` | robot / client | robot |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`robot-litearm`, `robot-litearm-bridge`)
+
+Port definitions · [bridge.py](src/litearm_robot/bridge.py) · [main.py](src/litearm_robot/main.py) · [node.py](src/litearm_robot/node.py)
+
+Example connections
+
+- [examples/04_forge_bridge/dataflow.bridge.yaml](examples/04_forge_bridge/dataflow.bridge.yaml) — `bridge/action` → `robot/action` · `robot/state` → `bridge/state`
+- [examples/02_dora_tests/dataflow.control.yaml](examples/02_dora_tests/dataflow.control.yaml) — `control_source/control` → `robot/control` · `robot/control_status` → `control_source/control_status`
+
+### Endpoints and Tool bindings
+
+This node has no Forge ToolEndpoint registration. Its Dora ports are the integration surface.
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](src/litearm_robot/main.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/adapter-robot-nexform-litearm/blob/b6d17240e927eb697c3a847d623eba05c7fd2b28/pyproject.toml) · [interface](https://github.com/PhyAgentOS/adapter-robot-nexform-litearm/blob/b6d17240e927eb697c3a847d623eba05c7fd2b28/src/litearm_robot/main.py) |
+
+On the default branch, the driver can emit a rejected control status for invalid input.
 
 ## BREAKING CHANGE: Forge 2.x / Dora 1.x migration
 

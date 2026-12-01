@@ -1,10 +1,41 @@
+# LiteArm Robot Adapter
+
+[English](README.md) | [简体中文](README_zh.md)
+
 LiteArm Robot Adapter 把 NexForm LiteArm 7 轴机械臂与 LiteGrip 夹爪接入 PhyAgentOS 的 Forge / Dora 运行时，供机器人应用开发者在仿真和真机上复用同一套驱动、示例与遥操参数。
 
 补丁版 `2.0.1` 打包 `2.0.0` 发布后主线已有的 bridge、codec、driver 和 node 修复。 本版仍对应 Forge 2.x / Dora 1.x。相对 1.x，Forge 2.x 属于 **BREAKING CHANGE**；对接节点前须对齐 Forge 库、节点及 Dora 版本。
 
-[English](README.md) | [简体中文](README_zh.md)
+## 节点接口与接线
 
-# LiteArm Robot Adapter
+驱动 LiteArm 硬件，另提供 TCP 桥接入外部控制客户端。桥接节点转发命令，驱动节点返回关节与控制状态。
+
+| 运行入口 | 输入 | 输出 | 常见上游类型 | 常见下游类型 |
+| --- | --- | --- | --- | --- |
+| `robot-litearm` | `tick`, `action`, `master_state`, `control` | `state`, `control_status`, `robot_status` | 桥接节点 / 机器人 / 控制器 | 桥接节点 / 策略 |
+| `robot-litearm-bridge` | `state`, `control_status`, `robot_status` | `action`, `control` | 机器人 / 客户端 | 机器人 |
+
+命令定义 · [pyproject.toml](pyproject.toml) (`robot-litearm`, `robot-litearm-bridge`)
+
+端口定义 · [bridge.py](src/litearm_robot/bridge.py) · [main.py](src/litearm_robot/main.py) · [node.py](src/litearm_robot/node.py)
+
+示例接线
+
+- [examples/04_forge_bridge/dataflow.bridge.yaml](examples/04_forge_bridge/dataflow.bridge.yaml) — `bridge/action` → `robot/action` · `robot/state` → `bridge/state`
+- [examples/02_dora_tests/dataflow.control.yaml](examples/02_dora_tests/dataflow.control.yaml) — `control_source/control` → `robot/control` · `robot/control_status` → `control_source/control_status`
+
+### Endpoint 注册与 Tool 映射
+
+本仓节点通过 Dora 端口接入，未注册 Forge ToolEndpoint。
+
+### 版本适用范围
+
+| 分支 | 运行环境 | 对应版本源码 |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [接口实现](src/litearm_robot/main.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/adapter-robot-nexform-litearm/blob/b6d17240e927eb697c3a847d623eba05c7fd2b28/pyproject.toml) · [接口实现](https://github.com/PhyAgentOS/adapter-robot-nexform-litearm/blob/b6d17240e927eb697c3a847d623eba05c7fd2b28/src/litearm_robot/main.py) |
+
+默认分支的驱动可对无效输入发出拒绝状态。
 
 ## BREAKING CHANGE：Forge 2.x / Dora 1.x 迁移
 
